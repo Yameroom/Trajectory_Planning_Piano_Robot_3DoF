@@ -109,7 +109,7 @@ namespace WpfRobotikaOtomasi
             if (isConnected && serialPort != null && serialPort.IsOpen)
             {
                 int value = (int)sliderPW.Value;
-                string command = $"#5 P{value} T1000\r";
+                string command = $"#5 P{value} T100\r";
                 try
                 {
                     serialPort.Write(command);
