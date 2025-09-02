@@ -25,44 +25,43 @@ namespace WpfRobotikaOtomasi
             InitializeComponent();
             InitializeSerialPort();
 
-            // Set range slider
+            // Konfigurasi slider
             sliderPW.Minimum = 500;
             sliderPW.Maximum = 2500;
+            sliderPW.TickFrequency = 100;
+            sliderPW.IsSnapToTickEnabled = true;
+            sliderPW.SmallChange = 100;
+            sliderPW.LargeChange = 100;
 
-            // Event handler slider
+            // **Posisi awal di tengah**
+            sliderPW.Value = 1500;            // tengah dari 500..2500
+            txtInterpolasi.Text = "1500";
+
+            // Event: update realtime (kontinu)
             sliderPW.ValueChanged += SliderPW_ValueChanged;
-            sliderPW.PreviewMouseLeftButtonUp += SliderPW_MouseLeftButtonUp;
 
-            // Isi combo box port
+            // Isi COM list
             cmbPorts.ItemsSource = SerialPort.GetPortNames();
-            if (cmbPorts.Items.Count > 0)
-                cmbPorts.SelectedIndex = 0;
+            if (cmbPorts.Items.Count > 0) cmbPorts.SelectedIndex = 0;
+
+            // Tutup port saat window ditutup (biar COM gak ngunci)
+            this.Closing += (_, __) => { try { if (serialPort?.IsOpen == true) serialPort.Close(); } catch { } };
         }
 
         private void InitializeSerialPort()
         {
-            serialPort = new SerialPort();
-            serialPort.DataReceived += SerialPort_DataReceived;
-        }
-
-        private void SerialPort_DataReceived(object sender, SerialDataReceivedEventArgs e)
-        {
-            try
+            serialPort = new SerialPort
             {
-                string data = serialPort.ReadExisting();
-                Dispatcher.Invoke(() =>
-                {
-                    // Jika ingin ditampilkan di console atau debug window
-                    Console.WriteLine("Data masuk: " + data);
-                });
-            }
-            catch (Exception ex)
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    MessageBox.Show("Error membaca data: " + ex.Message);
-                });
-            }
+                BaudRate = 9600,
+                Parity = Parity.None,
+                DataBits = 8,
+                StopBits = StopBits.One,
+                Handshake = Handshake.None,
+                DtrEnable = true,
+                RtsEnable = true,
+                Encoding = Encoding.ASCII
+            };
+            serialPort.DataReceived += (s, e) => { try { _ = serialPort.ReadExisting(); } catch { } };
         }
 
         private void BtnConnect_Click(object sender, RoutedEventArgs e)
@@ -71,53 +70,40 @@ namespace WpfRobotikaOtomasi
             {
                 try
                 {
+                    if (cmbPorts.SelectedItem == null) { MessageBox.Show("Pilih COM port dulu."); return; }
                     serialPort.PortName = cmbPorts.SelectedItem.ToString();
-                    serialPort.BaudRate = 9600;
                     serialPort.Open();
                     isConnected = true;
                     btnConnect.Content = "Disconnect";
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Error membuka port: " + ex.Message);
-                }
+                catch (Exception ex) { MessageBox.Show("Error membuka port: " + ex.Message); }
             }
             else
             {
                 try
                 {
-                    if (serialPort != null && serialPort.IsOpen)
-                        serialPort.Close();
+                    if (serialPort.IsOpen) serialPort.Close();
                     isConnected = false;
                     btnConnect.Content = "Open Port";
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Error menutup port: " + ex.Message);
-                }
+                catch (Exception ex) { MessageBox.Show("Error menutup port: " + ex.Message); }
             }
         }
 
-        private void SliderPW_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        // === REALTIME SEND ===
+        private void SliderPW_ValueChanged(object sender, System.Windows.RoutedPropertyChangedEventArgs<double> e)
         {
-            if (txtInterpolasi != null)
-                txtInterpolasi.Text = ((int)sliderPW.Value).ToString();
-        }
+            int value = ((int)sliderPW.Value / 100) * 100; // jaga tetap kelipatan 100
+            if (sliderPW.Value != value) sliderPW.Value = value; // snap manual (biar pasti 100-steps)
 
-        private void SliderPW_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
+            if (txtInterpolasi != null) txtInterpolasi.Text = value.ToString();
+
+            // kirim kontinu ke Hercules/SSC-32
             if (isConnected && serialPort != null && serialPort.IsOpen)
             {
-                int value = (int)sliderPW.Value;
-                string command = $"#5 P{value} T1000\r";
-                try
-                {
-                    serialPort.Write(command);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Gagal mengirim data: " + ex.Message);
-                }
+                string command = $"#5 P{value} T1000";
+                // kirim CR+LF: SSC-32 butuh CR, LF untuk baris baru di Hercules
+                try { serialPort.Write(command + "\r\n"); } catch (Exception ex) { MessageBox.Show("Gagal kirim: " + ex.Message); }
             }
         }
     }
