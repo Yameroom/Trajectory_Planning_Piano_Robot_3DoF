@@ -101,9 +101,22 @@ namespace WpfRobotikaOtomasi
             // kirim kontinu ke Hercules/SSC-32
             if (isConnected && serialPort != null && serialPort.IsOpen)
             {
+<<<<<<< HEAD
                 string command = $"#5 P{value} T1000";
                 // kirim CR+LF: SSC-32 butuh CR, LF untuk baris baru di Hercules
                 try { serialPort.Write(command + "\r\n"); } catch (Exception ex) { MessageBox.Show("Gagal kirim: " + ex.Message); }
+=======
+                int value = (int)sliderPW.Value;
+                string command = $"#5 P{value} T100\r";
+                try
+                {
+                    serialPort.Write(command);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Gagal mengirim data: " + ex.Message);
+                }
+>>>>>>> c9fc034511d13fe26fe12b4e37ccd1df72501576
             }
         }
     }
