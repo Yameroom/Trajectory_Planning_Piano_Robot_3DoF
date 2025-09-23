@@ -26,16 +26,16 @@ namespace WpfRobotikaOtomasi
             InitializeSerialPort();
 
             // Set default values for Min and Max for each servo
-            txtMin0.Text = "2410";  // Default Min = 2410 for servo 0
-            txtMax0.Text = "610";   // Default Max = 610 for servo 0
+            txtMin0.Text = "2400";  // Default Min = 2410 for servo 0
+            txtMax0.Text = "590";   // Default Max = 610 for servo 0
 
-            txtMin1.Text = "2450";  // Default Min = 2450 for servo 1
+            txtMin1.Text = "2410";  // Default Min = 2450 for servo 1
             txtMax1.Text = "510";   // Default Max = 510 for servo 1
 
             txtMin2.Text = "2500";  // Default Min = 2500 for servo 2
             txtMax2.Text = "560";   // Default Max = 560 for servo 2
 
-            txtMin3.Text = "2410";  // Default Min = 2410 for servo 3
+            txtMin3.Text = "2500";  // Default Min = 2410 for servo 3
             txtMax3.Text = "610";   // Default Max = 610 for servo 3
 
             // Slider configuration for each servo
@@ -78,11 +78,11 @@ namespace WpfRobotikaOtomasi
 
             sliderPW2.Value = 0;
             txtSudut2.Text = "0";
-            txtInterpolasi2.Text = "2500";
+            txtInterpolasi2.Text = "1470";
 
             sliderPW3.Value = 90;
-            txtSudut3.Text = "90";
-            txtInterpolasi3.Text = "1510";
+            txtSudut3.Text = "0";
+            txtInterpolasi3.Text = "1500";
 
             // Event handlers for updating each servo's value
             sliderPW0.ValueChanged += SliderPW0_ValueChanged;
@@ -108,10 +108,10 @@ namespace WpfRobotikaOtomasi
             this.Closing += (_, __) => { try { if (serialPort?.IsOpen == true) serialPort.Close(); } catch { } };
         }
 
-        private double min0 = 2410, max0 = 610;
+        private double min0 = 2400, max0 = 590;
         private double min1 = 2450, max1 = 510;
         private double min2 = 2500, max2 = 560;
-        private double min3 = 2410, max3 = 610;
+        private double min3 = 2500, max3 = 610;
 
         private void InitializeSerialPort()
         {
@@ -135,13 +135,27 @@ namespace WpfRobotikaOtomasi
             {
                 try
                 {
-                    if (cmbPorts.SelectedItem == null) { MessageBox.Show("Pilih COM port dulu."); return; }
+                    if (cmbPorts.SelectedItem == null)
+                    {
+                        MessageBox.Show("Pilih COM port dulu.");
+                        return;
+                    }
+
                     serialPort.PortName = cmbPorts.SelectedItem.ToString();
                     serialPort.Open();
                     isConnected = true;
                     btnConnect.Content = "Disconnect";
+
+                    // === Kirim posisi awal servo saat konek ===
+                    SendCommand("#0", 1500);
+                    SendCommand("#1", 2234);
+                    SendCommand("#2", 1530);
+                    SendCommand("#3", 1555);
                 }
-                catch (Exception ex) { MessageBox.Show("Error membuka port: " + ex.Message); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error membuka port: " + ex.Message);
+                }
             }
             else
             {
@@ -151,7 +165,10 @@ namespace WpfRobotikaOtomasi
                     isConnected = false;
                     btnConnect.Content = "Open Port";
                 }
-                catch (Exception ex) { MessageBox.Show("Error menutup port: " + ex.Message); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error menutup port: " + ex.Message);
+                }
             }
         }
 
@@ -196,10 +213,11 @@ namespace WpfRobotikaOtomasi
         {
             if (isConnected && serialPort != null && serialPort.IsOpen)
             {
-                string command = $"{servoId} P{(int)y} T1000";
+                string command = $"{servoId} P{(int)y} T1000 ";
+                byte[] data = Encoding.ASCII.GetBytes(command + "\r\n\0");
                 try
                 {
-                    serialPort.Write(command + " <cr>");
+                    serialPort.Write(data, 0, data.Length);
                 }
                 catch (Exception ex)
                 {
@@ -207,6 +225,18 @@ namespace WpfRobotikaOtomasi
                 }
             }
         }
+
+        private void BtnBuka_Capit(object sender, RoutedEventArgs e)
+        {
+            // Format: "#channel Pposisi T1000"
+            SendCommand("#4", 1210);
+        }
+
+        private void BtnTutup_Capit(object sender, RoutedEventArgs e)
+        {
+            SendCommand("#4", 2500);
+        }
+
 
         private void UpdateMinMax0()
         {

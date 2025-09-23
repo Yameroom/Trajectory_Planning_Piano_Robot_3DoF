@@ -62,5 +62,10 @@
         <TextBox x:Name="txtMax3" HorizontalAlignment="Left" Height="23" Margin="203,443,0,0" Text="610" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
         <TextBlock HorizontalAlignment="Left" Margin="279,423,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
         <TextBox x:Name="txtInterpolasi3" HorizontalAlignment="Left" Height="23" Margin="279,443,0,0" Text="1510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="474,73,0,0" VerticalAlignment="Top" Width="146" Text="Servo 4 (Capit)" TextAlignment="Center"/>
+        
+        <!-- Button untuk Servo 4, buka tutup capit -->
+        <Button x:Name="btnBukaCapit" Click="BtnBuka_Capit"  Content="Buka Capit" HorizontalAlignment="Left" Height="27" Margin="400,112,0,0" VerticalAlignment="Top" Width="128"/>
+        <Button x:Name="btnTutupCapit" Click="BtnTutup_Capit"  Content="Tutup Capit" HorizontalAlignment="Left" Height="27" Margin="562,112,0,0" VerticalAlignment="Top" Width="128"/>
     </Grid>
 </Window>
