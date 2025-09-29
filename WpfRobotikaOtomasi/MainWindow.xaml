@@ -1,71 +1,107 @@
 ﻿<Window x:Class="WpfRobotikaOtomasi.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MainWindow" Height="500" Width="800">
+        Title="MainWindow" Height="500" Width="1000">
     <Grid>
         <!-- Button untuk Open Port -->
-        <Button x:Name="btnConnect" Click="BtnConnect_Click"  Content="Open Port" HorizontalAlignment="Left" Height="38" Margin="51,33,0,0" VerticalAlignment="Top" Width="94"/>
-        <ComboBox x:Name="cmbPorts" HorizontalAlignment="Left" Height="38" Margin="244,33,0,0" VerticalAlignment="Top" Width="95"/>
+        <Button x:Name="btnConnect" Click="BtnConnect_Click"  Content="Open Port" HorizontalAlignment="Left" Height="28" Margin="39,324,0,0" VerticalAlignment="Top" Width="151"/>
+        <ComboBox x:Name="cmbPorts" HorizontalAlignment="Left" Height="24" Margin="110,288,0,0" VerticalAlignment="Top" Width="79"/>
+        <TextBlock HorizontalAlignment="Left" Margin="39,290,0,0" TextWrapping="Wrap" Text="COM PORT" VerticalAlignment="Top"/>
+        <Button x:Name="btn_originPose" Content="Origin Potition" HorizontalAlignment="Left" Margin="197,286,0,0" VerticalAlignment="Top" Height="76" Width="120" Click="btn_originPose_Click"/>
 
         <!-- Label untuk Servo 0 -->
-        <TextBlock HorizontalAlignment="Left" Margin="51,70,0,0" VerticalAlignment="Top" Width="60" Text="Servo 0" TextAlignment="Center"/>
+        <TextBlock HorizontalAlignment="Left" Margin="23,25,0,0" VerticalAlignment="Top" Width="60" Text="Servo 0" TextAlignment="Center"/>
 
         <!-- Slider untuk Servo 0 -->
-        <Slider x:Name="sliderPW0" HorizontalAlignment="Left" Height="18" Margin="51,94,0,0" VerticalAlignment="Top" Width="288"/>
-        <TextBlock HorizontalAlignment="Left" Margin="51,123,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
-        <TextBox x:Name="txtSudut0" HorizontalAlignment="Left" Height="23" Margin="51,143,0,0" Text="90" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="127,123,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
-        <TextBox x:Name="txtMin0" HorizontalAlignment="Left" Height="23" Margin="127,143,0,0" Text="2410" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="203,123,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
-        <TextBox x:Name="txtMax0" HorizontalAlignment="Left" Height="23" Margin="203,143,0,0" Text="610" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="279,123,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
-        <TextBox x:Name="txtInterpolasi0" HorizontalAlignment="Left" Height="23" Margin="279,143,0,0" Text="1510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <Slider x:Name="sliderPW0" HorizontalAlignment="Left" Height="18" Margin="54,56,0,0" VerticalAlignment="Top" Width="259"/>
+        <TextBlock HorizontalAlignment="Left" Margin="35,82,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
+        <TextBox x:Name="txtSudut0" HorizontalAlignment="Left" Height="24" Margin="35,102,0,0" Text="90" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="111,82,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
+        <TextBox x:Name="txtMin0" HorizontalAlignment="Left" Height="24" Margin="111,102,0,0" Text="2410" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="187,82,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
+        <TextBox x:Name="txtMax0" HorizontalAlignment="Left" Height="24" Margin="187,102,0,0" Text="610" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="263,82,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
+        <TextBox x:Name="txtInterpolasi0" HorizontalAlignment="Left" Height="24" Margin="263,102,0,0" Text="1510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
 
         <!-- Label untuk Servo 1 -->
-        <TextBlock HorizontalAlignment="Left" Margin="51,170,0,0" VerticalAlignment="Top" Width="60" Text="Servo 1" TextAlignment="Center"/>
+        <TextBlock HorizontalAlignment="Left" Margin="25,157,0,0" VerticalAlignment="Top" Width="60" Text="Servo 1" TextAlignment="Center"/>
 
         <!-- Slider untuk Servo 1 -->
-        <Slider x:Name="sliderPW1" HorizontalAlignment="Left" Height="18" Margin="51,194,0,0" VerticalAlignment="Top" Width="288"/>
-        <TextBlock HorizontalAlignment="Left" Margin="51,223,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
-        <TextBox x:Name="txtSudut1" HorizontalAlignment="Left" Height="23" Margin="51,243,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="127,223,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
-        <TextBox x:Name="txtMin1" HorizontalAlignment="Left" Height="23" Margin="127,243,0,0" Text="2450" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="203,223,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
-        <TextBox x:Name="txtMax1" HorizontalAlignment="Left" Height="23" Margin="203,243,0,0" Text="510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="279,223,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
-        <TextBox x:Name="txtInterpolasi1" HorizontalAlignment="Left" Height="23" Margin="279,243,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <Slider x:Name="sliderPW1" HorizontalAlignment="Left" Height="20" Margin="45,184,0,0" VerticalAlignment="Top" Width="258"/>
+        <TextBlock HorizontalAlignment="Left" Margin="33,211,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
+        <TextBox x:Name="txtSudut1" HorizontalAlignment="Left" Height="23" Margin="33,235,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="109,211,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
+        <TextBox x:Name="txtMin1" HorizontalAlignment="Left" Height="23" Margin="109,235,0,0" Text="2450" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="185,211,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
+        <TextBox x:Name="txtMax1" HorizontalAlignment="Left" Height="23" Margin="185,235,0,0" Text="510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="261,211,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
+        <TextBox x:Name="txtInterpolasi1" HorizontalAlignment="Left" Height="23" Margin="261,235,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
 
         <!-- Label untuk Servo 2 -->
-        <TextBlock HorizontalAlignment="Left" Margin="51,270,0,0" VerticalAlignment="Top" Width="60" Text="Servo 2" TextAlignment="Center"/>
+        <TextBlock HorizontalAlignment="Left" Margin="365,29,0,0" VerticalAlignment="Top" Width="60" Text="Servo 2" TextAlignment="Center"/>
 
         <!-- Slider untuk Servo 2 -->
-        <Slider x:Name="sliderPW2" HorizontalAlignment="Left" Height="18" Margin="51,294,0,0" VerticalAlignment="Top" Width="288"/>
-        <TextBlock HorizontalAlignment="Left" Margin="51,323,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
-        <TextBox x:Name="txtSudut2" HorizontalAlignment="Left" Height="23" Margin="51,343,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="127,323,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
-        <TextBox x:Name="txtMin2" HorizontalAlignment="Left" Height="23" Margin="127,343,0,0" Text="2500" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="203,323,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
-        <TextBox x:Name="txtMax2" HorizontalAlignment="Left" Height="23" Margin="203,343,0,0" Text="560" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="279,323,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
-        <TextBox x:Name="txtInterpolasi2" HorizontalAlignment="Left" Height="23" Margin="279,343,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <Slider x:Name="sliderPW2" HorizontalAlignment="Left" Height="18" Margin="365,53,0,0" VerticalAlignment="Top" Width="288"/>
+        <TextBlock HorizontalAlignment="Left" Margin="365,82,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
+        <TextBox x:Name="txtSudut2" HorizontalAlignment="Left" Height="23" Margin="365,102,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="441,82,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
+        <TextBox x:Name="txtMin2" HorizontalAlignment="Left" Height="23" Margin="441,102,0,0" Text="2500" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="517,82,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
+        <TextBox x:Name="txtMax2" HorizontalAlignment="Left" Height="23" Margin="517,102,0,0" Text="560" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="593,82,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
+        <TextBox x:Name="txtInterpolasi2" HorizontalAlignment="Left" Height="23" Margin="593,102,0,0" Text="0" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
 
         <!-- Label untuk Servo 3 -->
-        <TextBlock HorizontalAlignment="Left" Margin="51,370,0,0" VerticalAlignment="Top" Width="60" Text="Servo 3" TextAlignment="Center"/>
+        <TextBlock HorizontalAlignment="Left" Margin="687,31,0,0" VerticalAlignment="Top" Width="60" Text="Servo 3" TextAlignment="Center"/>
 
         <!-- Slider untuk Servo 3 -->
-        <Slider x:Name="sliderPW3" HorizontalAlignment="Left" Height="18" Margin="51,394,0,0" VerticalAlignment="Top" Width="288"/>
-        <TextBlock HorizontalAlignment="Left" Margin="51,423,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
-        <TextBox x:Name="txtSudut3" HorizontalAlignment="Left" Height="23" Margin="51,443,0,0" Text="90" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="127,423,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
-        <TextBox x:Name="txtMin3" HorizontalAlignment="Left" Height="23" Margin="127,443,0,0" Text="2410" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="203,423,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
-        <TextBox x:Name="txtMax3" HorizontalAlignment="Left" Height="23" Margin="203,443,0,0" Text="610" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="279,423,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
-        <TextBox x:Name="txtInterpolasi3" HorizontalAlignment="Left" Height="23" Margin="279,443,0,0" Text="1510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
-        <TextBlock HorizontalAlignment="Left" Margin="474,73,0,0" VerticalAlignment="Top" Width="146" Text="Servo 4 (Capit)" TextAlignment="Center"/>
-        
+        <Slider x:Name="sliderPW3" HorizontalAlignment="Left" Height="18" Margin="687,55,0,0" VerticalAlignment="Top" Width="288"/>
+        <TextBlock HorizontalAlignment="Left" Margin="687,84,0,0" VerticalAlignment="Top" Width="60" Text="Sudut" TextAlignment="Center"/>
+        <TextBox x:Name="txtSudut3" HorizontalAlignment="Left" Height="23" Margin="687,104,0,0" Text="90" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="763,84,0,0" VerticalAlignment="Top" Width="60" Text="Min" TextAlignment="Center"/>
+        <TextBox x:Name="txtMin3" HorizontalAlignment="Left" Height="23" Margin="763,104,0,0" Text="2410" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="839,84,0,0" VerticalAlignment="Top" Width="60" Text="Max" TextAlignment="Center"/>
+        <TextBox x:Name="txtMax3" HorizontalAlignment="Left" Height="23" Margin="839,104,0,0" Text="610" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="915,84,0,0" VerticalAlignment="Top" Width="60" Text="Interpolasi" TextAlignment="Center"/>
+        <TextBox x:Name="txtInterpolasi3" HorizontalAlignment="Left" Height="23" Margin="915,104,0,0" Text="1510" TextAlignment="Center" VerticalAlignment="Top" Width="60"/>
+        <TextBlock HorizontalAlignment="Left" Margin="758,224,0,0" VerticalAlignment="Top" Width="146" Text="Servo 4 (Capit)" TextAlignment="Center"/>
+
         <!-- Button untuk Servo 4, buka tutup capit -->
-        <Button x:Name="btnBukaCapit" Click="BtnBuka_Capit"  Content="Buka Capit" HorizontalAlignment="Left" Height="27" Margin="400,112,0,0" VerticalAlignment="Top" Width="128"/>
-        <Button x:Name="btnTutupCapit" Click="BtnTutup_Capit"  Content="Tutup Capit" HorizontalAlignment="Left" Height="27" Margin="562,112,0,0" VerticalAlignment="Top" Width="128"/>
+        <Button x:Name="btnBukaCapit" Click="BtnBuka_Capit"  Content="Buka Capit" HorizontalAlignment="Left" Height="29" Margin="701,275,0,0" VerticalAlignment="Top" Width="128"/>
+        <Button x:Name="btnTutupCapit" Click="BtnTutup_Capit"  Content="Tutup Capit" HorizontalAlignment="Left" Height="27" Margin="847,277,0,0" VerticalAlignment="Top" Width="128"/>
+
+        <!--Untuk Robot Parameter-->
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="365,172,0,0" TextWrapping="Wrap" Text="Robot Parameter" VerticalAlignment="Top" Width="106"/>
+        <TextBlock HorizontalAlignment="Left" Margin="368,197,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Text="a"/><LineBreak/><Run/></TextBlock>
+        <TextBlock HorizontalAlignment="Left" Margin="368,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="b"/><LineBreak/><Run/></TextBlock>
+        <TextBox x:Name="txt_a1" HorizontalAlignment="Left" Height="18" Margin="386,199,0,0" TextWrapping="Wrap" Text="110" VerticalAlignment="Top" Width="85" LostFocus="txt_a1_LostFocus"/>
+        <TextBox x:Name="txt_a2" HorizontalAlignment="Left" Height="17" Margin="387,228,0,0" TextWrapping="Wrap" Text="190" VerticalAlignment="Top" Width="84" LostFocus="txt_a2_LostFocus"/>
+
+        <!--Untuk Forward Kinematics Result-->
+        <TextBlock HorizontalAlignment="Left" Margin="515,174,0,0" TextWrapping="Wrap" Text="Forward Kinematis Result" VerticalAlignment="Top"/>
+        <TextBlock HorizontalAlignment="Left" Margin="508,198,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Px"/>
+        <TextBlock HorizontalAlignment="Left" Margin="508,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="Py"/><LineBreak/><Run/></TextBlock>
+        <TextBox x:Name="txt_py" HorizontalAlignment="Left" Height="18" Margin="532,226,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="120" IsReadOnly="True" Text="0"/>
+        <TextBox x:Name="txt_px" HorizontalAlignment="Left" Height="18" Margin="532,198,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="119" IsReadOnly="True" Text="0"/>
+
+        <!--Untuk Inverse Kinematics solusi 1-->
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="367,287,0,0" TextWrapping="Wrap" Text="Solusi 1" VerticalAlignment="Top" Width="106"/>
+        <TextBox x:Name="txt_theta1_sol1" HorizontalAlignment="Left" Height="18" Margin="413,314,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
+        <TextBox x:Name="txt_theta2_sol1" HorizontalAlignment="Left" Height="16" Margin="413,342,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="365,267,0,0" TextWrapping="Wrap" Text="Inverse Kinematics" VerticalAlignment="Top" Width="106"/>
+        <TextBlock HorizontalAlignment="Left" Margin="368,312,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
+        <TextBlock HorizontalAlignment="Left" Margin="368,341,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
+        <Button Content="Calculate" Click="BtnCalcSol1_Click" HorizontalAlignment="Left" Margin="368,369,0,0" VerticalAlignment="Top"/>
+
+        <!--Untuk Inverse Kinematics Solusi 2-->
+        <Button Content="Run" HorizontalAlignment="Left" Margin="445,369,0,0" VerticalAlignment="Top" Click="BtnRunSol1_Click" Width="52"/>
+        <TextBox x:Name="txt_theta1_sol2" HorizontalAlignment="Left" Height="18" Margin="591,314,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
+        <TextBox x:Name="txt_theta2_sol2" HorizontalAlignment="Left" Height="16" Margin="591,342,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
+        <TextBlock HorizontalAlignment="Left" Margin="546,312,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
+        <TextBlock HorizontalAlignment="Left" Margin="546,341,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
+        <Button Content="Calculate" HorizontalAlignment="Left" Margin="546,369,0,0" VerticalAlignment="Top" Click="BtnCalcSol2_Click"/>
+        <Button Content="Run" HorizontalAlignment="Left" Margin="623,369,0,0" VerticalAlignment="Top" Click="BtnRunSol2_Click" Width="52"/>
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="546,287,0,0" TextWrapping="Wrap" Text="Solusi 2" VerticalAlignment="Top" Width="106"/>
+
     </Grid>
 </Window>

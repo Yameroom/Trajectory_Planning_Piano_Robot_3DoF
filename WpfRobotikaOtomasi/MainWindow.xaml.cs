@@ -60,8 +60,8 @@ namespace WpfRobotikaOtomasi
             sliderPW2.SmallChange = 1;
             sliderPW2.LargeChange = 1;
 
-            sliderPW3.Minimum = 0;
-            sliderPW3.Maximum = 180;
+            sliderPW3.Minimum = -90;
+            sliderPW3.Maximum = 90;
             sliderPW3.TickFrequency = 1;
             sliderPW3.IsSnapToTickEnabled = true;
             sliderPW3.SmallChange = 1;
@@ -80,7 +80,7 @@ namespace WpfRobotikaOtomasi
             txtSudut2.Text = "0";
             txtInterpolasi2.Text = "1470";
 
-            sliderPW3.Value = 90;
+            sliderPW3.Value = 0;
             txtSudut3.Text = "0";
             txtInterpolasi3.Text = "1500";
 
@@ -108,6 +108,9 @@ namespace WpfRobotikaOtomasi
             this.Closing += (_, __) => { try { if (serialPort?.IsOpen == true) serialPort.Close(); } catch { } };
         }
 
+        // === Parameter robot ===
+        double a1 = 110; // default panjang joint 1
+        double a2 = 190; // default panjang joint 2
         private double min0 = 2400, max0 = 590;
         private double min1 = 2450, max1 = 510;
         private double min2 = 2500, max2 = 560;
@@ -172,14 +175,133 @@ namespace WpfRobotikaOtomasi
             }
         }
 
+        private void btn_originPose_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (serialPort != null && serialPort.IsOpen)
+                {
+                    // Kirim posisi awal servo (origin pose)
+                    SendCommand("#0", 1500);
+                    SendCommand("#1", 2234);
+                    SendCommand("#2", 1530);
+                    SendCommand("#3", 1555);
+
+                    MessageBox.Show("Robot kembali ke origin pose.", "Origin Pose", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show("Port belum terbuka. Silakan Connect terlebih dahulu.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error mengirim origin pose: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void txt_a1_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (double.TryParse(txt_a1.Text, out double val))
+            {
+                a1 = val;
+            }
+            else
+            {
+                MessageBox.Show("Input a1 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txt_a1.Text = a1.ToString();
+            }
+        }
+
+        private void txt_a2_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (double.TryParse(txt_a2.Text, out double val))
+            {
+                a2 = val;
+            }
+            else
+            {
+                MessageBox.Show("Input a2 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txt_a2.Text = a2.ToString();
+            }
+        }
+
+        private void ForwardKinematics()
+        {
+            // Ambil sudut real dari servo (bukan slider mentah)
+            double theta1 = 180 - sliderPW0.Value;   // servo 0 dibalik
+            double theta2 = -sliderPW2.Value;        // servo 2 dibalik
+
+            // sesuai model: joint2 = theta1 + theta2
+            double teta2 = theta1 + theta2;
+
+            // hitung posisi end-effector
+            double m_px = a1 * Math.Cos(theta1 * Math.PI / 180.0)
+                        + a2 * Math.Cos(teta2 * Math.PI / 180.0);
+
+            double m_py = a1 * Math.Sin(theta1 * Math.PI / 180.0)
+                        + a2 * Math.Sin(teta2 * Math.PI / 180.0);
+
+            // tampilkan
+            txt_px.Text = m_px.ToString("F2");
+            txt_py.Text = m_py.ToString("F2");
+        }
+
+
+        private void InverseKinematic1()
+        {
+            double teta1, teta2;
+            double a1 = double.Parse(txt_a1.Text);
+            double a2 = double.Parse(txt_a2.Text);
+            double px = double.Parse(txt_px.Text);
+            double py = double.Parse(txt_py.Text);
+
+            // cos law
+            teta2 = (Math.Pow(px, 2) + Math.Pow(py, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
+            if (teta2 >= 1.0) teta2 = 1.0;
+            else if (teta2 <= -1.0) teta2 = -1.0;
+            teta2 = Math.Acos(teta2);
+
+            teta1 = (a2 * Math.Sin(teta2)) / (a1 + a2 * Math.Cos(teta2));
+            teta1 = Math.Atan2(py, px) - Math.Atan(teta1);
+
+            // simpan ke text box solusi 1
+            txt_theta1_sol1.Text = (teta1 * 180 / Math.PI).ToString("F2");
+            txt_theta2_sol1.Text = (teta2 * 180 / Math.PI).ToString("F2");
+        }
+
+        private void InverseKinematic2()
+        {
+            double teta1, teta2;
+            double a1 = double.Parse(txt_a1.Text);
+            double a2 = double.Parse(txt_a2.Text);
+            double px = double.Parse(txt_px.Text);
+            double py = double.Parse(txt_py.Text);
+
+            // cos law
+            teta2 = (Math.Pow(px, 2) + Math.Pow(py, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
+            if (teta2 >= 1.0) teta2 = 1.0;
+            else if (teta2 <= -1.0) teta2 = -1.0;
+            teta2 = -Math.Acos(teta2);
+
+            teta1 = (a2 * Math.Sin(teta2)) / (a1 + a2 * Math.Cos(teta2));
+            teta1 = Math.Atan2(py, px) - Math.Atan(teta1);
+
+            // simpan ke text box solusi 2
+            txt_theta1_sol2.Text = (teta1 * 180 / Math.PI).ToString("F2");
+            txt_theta2_sol2.Text = (teta2 * 180 / Math.PI).ToString("F2");
+        }
+
+
         // === REALTIME SEND ===
         private void SliderPW0_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            double sudut = sliderPW0.Value;
-            double y0 = min0 + (max0 - min0) * (sudut - 0) / 180; // Servo 0
+            double sudut = 180 - sliderPW0.Value;
+            double y0 = min0 + (max0 - min0) * (sudut / 180.0);
             txtSudut0.Text = sudut.ToString("0");
             txtInterpolasi0.Text = y0.ToString("0");
             SendCommand("#0", y0);
+            ForwardKinematics();
         }
 
         private void SliderPW1_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -193,17 +315,18 @@ namespace WpfRobotikaOtomasi
 
         private void SliderPW2_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            double sudut = sliderPW2.Value;
-            double y2 = min2 + (max2 - min2) * (sudut - (-90)) / 180; // Servo 2
+            double sudut = -sliderPW2.Value;
+            double y2 = min2 + (max2 - min2) * ((sudut - (-90)) / 180.0);
             txtSudut2.Text = sudut.ToString("0");
             txtInterpolasi2.Text = y2.ToString("0");
             SendCommand("#2", y2);
+            ForwardKinematics();
         }
 
         private void SliderPW3_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            double sudut = sliderPW3.Value;
-            double y3 = min3 + (max3 - min3) * (sudut - 0) / 180; // Servo 3
+            double sudut = -sliderPW3.Value;
+            double y3 = min3 + (max3 - min3) * ((sudut - (-90)) / 180.0);
             txtSudut3.Text = sudut.ToString("0");
             txtInterpolasi3.Text = y3.ToString("0");
             SendCommand("#3", y3);
@@ -237,6 +360,39 @@ namespace WpfRobotikaOtomasi
             SendCommand("#4", 2500);
         }
 
+        private void BtnCalcSol1_Click(object sender, RoutedEventArgs e)
+        {
+            InverseKinematic1();
+        }
+
+        private void BtnRunSol1_Click(object sender, RoutedEventArgs e)
+        {
+            InverseKinematic1();
+
+            double theta1 = double.Parse(txt_theta1_sol1.Text); // hasil IK sudut servo 0
+            double theta2 = double.Parse(txt_theta2_sol1.Text); // hasil IK sudut servo 2
+
+            // Konversi ke nilai slider
+            sliderPW0.Value = 180 - theta1; // karena di ValueChanged kamu pakai "180 - slider.Value"
+            sliderPW2.Value = -theta2;      // karena di ValueChanged kamu pakai "-slider.Value"
+        }
+
+        private void BtnCalcSol2_Click(object sender, RoutedEventArgs e)
+        {
+            InverseKinematic2();
+        }
+
+        private void BtnRunSol2_Click(object sender, RoutedEventArgs e)
+        {
+            InverseKinematic2();
+
+            double theta1 = double.Parse(txt_theta1_sol2.Text); // hasil IK sudut servo 0
+            double theta2 = double.Parse(txt_theta2_sol2.Text); // hasil IK sudut servo 2
+
+            // Konversi ke nilai slider
+            sliderPW0.Value = 180 - theta1;
+            sliderPW2.Value = -theta2;
+        }
 
         private void UpdateMinMax0()
         {
