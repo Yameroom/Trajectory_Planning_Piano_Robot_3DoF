@@ -4,10 +4,10 @@
         Title="MainWindow" Height="500" Width="1000">
     <Grid>
         <!-- Button untuk Open Port -->
-        <Button x:Name="btnConnect" Click="BtnConnect_Click"  Content="Open Port" HorizontalAlignment="Left" Height="28" Margin="39,324,0,0" VerticalAlignment="Top" Width="151"/>
-        <ComboBox x:Name="cmbPorts" HorizontalAlignment="Left" Height="24" Margin="110,288,0,0" VerticalAlignment="Top" Width="79"/>
-        <TextBlock HorizontalAlignment="Left" Margin="39,290,0,0" TextWrapping="Wrap" Text="COM PORT" VerticalAlignment="Top"/>
-        <Button x:Name="btn_originPose" Content="Origin Potition" HorizontalAlignment="Left" Margin="197,286,0,0" VerticalAlignment="Top" Height="76" Width="120" Click="btn_originPose_Click"/>
+        <Button x:Name="btnConnect" Click="BtnConnect_Click"  Content="Open Port" HorizontalAlignment="Left" Height="28" Margin="40,359,0,0" VerticalAlignment="Top" Width="151"/>
+        <ComboBox x:Name="cmbPorts" HorizontalAlignment="Left" Height="24" Margin="111,323,0,0" VerticalAlignment="Top" Width="79"/>
+        <TextBlock HorizontalAlignment="Left" Margin="40,325,0,0" TextWrapping="Wrap" Text="COM PORT" VerticalAlignment="Top"/>
+        <Button x:Name="btn_originPose" Content="Origin Potition" HorizontalAlignment="Left" Margin="198,321,0,0" VerticalAlignment="Top" Height="76" Width="120" Click="btn_originPose_Click"/>
 
         <!-- Label untuk Servo 0 -->
         <TextBlock HorizontalAlignment="Left" Margin="23,25,0,0" VerticalAlignment="Top" Width="60" Text="Servo 0" TextAlignment="Center"/>
@@ -72,36 +72,45 @@
 
         <!--Untuk Robot Parameter-->
         <TextBlock HorizontalAlignment="Left" Height="20" Margin="365,172,0,0" TextWrapping="Wrap" Text="Robot Parameter" VerticalAlignment="Top" Width="106"/>
-        <TextBlock HorizontalAlignment="Left" Margin="368,197,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Text="a"/><LineBreak/><Run/></TextBlock>
-        <TextBlock HorizontalAlignment="Left" Margin="368,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="b"/><LineBreak/><Run/></TextBlock>
+        <TextBlock HorizontalAlignment="Left" Margin="365,197,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Text="a1"/><LineBreak/><Run/></TextBlock>
+        <TextBlock HorizontalAlignment="Left" Margin="365,226,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="a2"/>
         <TextBox x:Name="txt_a1" HorizontalAlignment="Left" Height="18" Margin="386,199,0,0" TextWrapping="Wrap" Text="110" VerticalAlignment="Top" Width="85" LostFocus="txt_a1_LostFocus"/>
         <TextBox x:Name="txt_a2" HorizontalAlignment="Left" Height="17" Margin="387,228,0,0" TextWrapping="Wrap" Text="190" VerticalAlignment="Top" Width="84" LostFocus="txt_a2_LostFocus"/>
+        <TextBox x:Name="txt_a3" HorizontalAlignment="Left" Height="17" Margin="386,258,0,0" TextWrapping="Wrap" Text="70" VerticalAlignment="Top" Width="84" LostFocus="txt_a3_LostFocus"/>
+
+        <TextBlock HorizontalAlignment="Left" Margin="365,260,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="a3"/>
 
         <!--Untuk Forward Kinematics Result-->
         <TextBlock HorizontalAlignment="Left" Margin="515,174,0,0" TextWrapping="Wrap" Text="Forward Kinematis Result" VerticalAlignment="Top"/>
-        <TextBlock HorizontalAlignment="Left" Margin="508,198,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Px"/>
-        <TextBlock HorizontalAlignment="Left" Margin="508,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="Py"/><LineBreak/><Run/></TextBlock>
+        <TextBlock HorizontalAlignment="Left" Margin="508,198,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Qx"/>
+        <TextBlock HorizontalAlignment="Left" Margin="508,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="Qy"/><LineBreak/><Run/></TextBlock>
         <TextBox x:Name="txt_py" HorizontalAlignment="Left" Height="18" Margin="532,226,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="120" IsReadOnly="True" Text="0"/>
         <TextBox x:Name="txt_px" HorizontalAlignment="Left" Height="18" Margin="532,198,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="119" IsReadOnly="True" Text="0"/>
+        <TextBox x:Name="txt_py_Copy" HorizontalAlignment="Left" Height="18" Margin="563,257,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="90" IsReadOnly="True" Text="0"/>
+        <TextBlock HorizontalAlignment="Left" Margin="508,255,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Text="Orientasi"/><LineBreak/><Run/></TextBlock>
 
         <!--Untuk Inverse Kinematics solusi 1-->
-        <TextBlock HorizontalAlignment="Left" Height="20" Margin="367,287,0,0" TextWrapping="Wrap" Text="Solusi 1" VerticalAlignment="Top" Width="106"/>
-        <TextBox x:Name="txt_theta1_sol1" HorizontalAlignment="Left" Height="18" Margin="413,314,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
-        <TextBox x:Name="txt_theta2_sol1" HorizontalAlignment="Left" Height="16" Margin="413,342,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
-        <TextBlock HorizontalAlignment="Left" Height="20" Margin="365,267,0,0" TextWrapping="Wrap" Text="Inverse Kinematics" VerticalAlignment="Top" Width="106"/>
-        <TextBlock HorizontalAlignment="Left" Margin="368,312,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
-        <TextBlock HorizontalAlignment="Left" Margin="368,341,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
-        <Button Content="Calculate" Click="BtnCalcSol1_Click" HorizontalAlignment="Left" Margin="368,369,0,0" VerticalAlignment="Top"/>
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="368,322,0,0" TextWrapping="Wrap" Text="Solusi 1" VerticalAlignment="Top" Width="106"/>
+        <TextBox x:Name="txt_theta1_sol1" HorizontalAlignment="Left" Height="18" Margin="414,349,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
+        <TextBox x:Name="txt_theta2_sol1" HorizontalAlignment="Left" Height="16" Margin="414,377,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="366,302,0,0" TextWrapping="Wrap" Text="Inverse Kinematics" VerticalAlignment="Top" Width="106"/>
+        <TextBlock HorizontalAlignment="Left" Margin="369,347,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
+        <TextBlock HorizontalAlignment="Left" Margin="369,376,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
+        <Button Content="Calculate" Click="BtnCalcSol1_Click" HorizontalAlignment="Left" Margin="369,433,0,0" VerticalAlignment="Top"/>
+        <TextBlock HorizontalAlignment="Left" Margin="370,402,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 3"/>
+        <TextBox x:Name="txt_theta2_sol1_Copy" HorizontalAlignment="Left" Height="16" Margin="414,403,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
 
         <!--Untuk Inverse Kinematics Solusi 2-->
-        <Button Content="Run" HorizontalAlignment="Left" Margin="445,369,0,0" VerticalAlignment="Top" Click="BtnRunSol1_Click" Width="52"/>
-        <TextBox x:Name="txt_theta1_sol2" HorizontalAlignment="Left" Height="18" Margin="591,314,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
-        <TextBox x:Name="txt_theta2_sol2" HorizontalAlignment="Left" Height="16" Margin="591,342,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
-        <TextBlock HorizontalAlignment="Left" Margin="546,312,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
-        <TextBlock HorizontalAlignment="Left" Margin="546,341,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
-        <Button Content="Calculate" HorizontalAlignment="Left" Margin="546,369,0,0" VerticalAlignment="Top" Click="BtnCalcSol2_Click"/>
-        <Button Content="Run" HorizontalAlignment="Left" Margin="623,369,0,0" VerticalAlignment="Top" Click="BtnRunSol2_Click" Width="52"/>
-        <TextBlock HorizontalAlignment="Left" Height="20" Margin="546,287,0,0" TextWrapping="Wrap" Text="Solusi 2" VerticalAlignment="Top" Width="106"/>
+        <Button Content="Run" HorizontalAlignment="Left" Margin="445,432,0,0" VerticalAlignment="Top" Click="BtnRunSol1_Click" Width="52"/>
+        <TextBox x:Name="txt_theta1_sol2" HorizontalAlignment="Left" Height="18" Margin="592,349,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="64"/>
+        <TextBox x:Name="txt_theta2_sol2" HorizontalAlignment="Left" Height="16" Margin="592,377,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
+        <TextBlock HorizontalAlignment="Left" Margin="547,347,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 1"/>
+        <TextBlock HorizontalAlignment="Left" Margin="547,376,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 2"/>
+        <Button Content="Calculate" HorizontalAlignment="Left" Margin="548,432,0,0" VerticalAlignment="Top" Click="BtnCalcSol2_Click"/>
+        <Button Content="Run" HorizontalAlignment="Left" Margin="623,431,0,0" VerticalAlignment="Top" Click="BtnRunSol2_Click" Width="52"/>
+        <TextBlock HorizontalAlignment="Left" Height="20" Margin="547,322,0,0" TextWrapping="Wrap" Text="Solusi 2" VerticalAlignment="Top" Width="106"/>
+        <TextBlock HorizontalAlignment="Left" Margin="546,403,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Text="Teta 3"/>
+        <TextBox x:Name="txt_theta2_sol2_Copy" HorizontalAlignment="Left" Height="16" Margin="591,404,0,0" TextWrapping="Wrap" Text="0" VerticalAlignment="Top" Width="65"/>
 
     </Grid>
 </Window>

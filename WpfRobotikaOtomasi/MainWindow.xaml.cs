@@ -111,6 +111,7 @@ namespace WpfRobotikaOtomasi
         // === Parameter robot ===
         double a1 = 110; // default panjang joint 1
         double a2 = 190; // default panjang joint 2
+        double a3 = 70; // default panjang joint 3
         private double min0 = 2400, max0 = 590;
         private double min1 = 2450, max1 = 510;
         private double min2 = 2500, max2 = 560;
@@ -226,70 +227,88 @@ namespace WpfRobotikaOtomasi
             }
         }
 
-        private void ForwardKinematics()
+        private void txt_a3_LostFocus(object sender, RoutedEventArgs e)
         {
-            // Ambil sudut real dari servo (bukan slider mentah)
-            double theta1 = 180 - sliderPW0.Value;   // servo 0 dibalik
-            double theta2 = -sliderPW2.Value;        // servo 2 dibalik
+            if (double.TryParse(txt_a3.Text, out double val))
+            {
+                a3 = val;
+            }
+            else
+            {
+                MessageBox.Show("Input a3 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txt_a3.Text = a3.ToString();
+            }
+        }
 
-            // sesuai model: joint2 = theta1 + theta2
-            double teta2 = theta1 + theta2;
 
-            // hitung posisi end-effector
-            double m_px = a1 * Math.Cos(theta1 * Math.PI / 180.0)
-                        + a2 * Math.Cos(teta2 * Math.PI / 180.0);
+        private void ForwardKinematics3DOF()
+        {
+            // Ambil nilai sudut dari slider
+            double theta1 = 180 - sliderPW0.Value; // servo 0 dibalik agar sesuai orientasi fisik
+            double theta2 = -sliderPW2.Value;      // servo 2 dibalik
+            double theta3 = -sliderPW3.Value;      // servo 3 dibalik
 
-            double m_py = a1 * Math.Sin(theta1 * Math.PI / 180.0)
-                        + a2 * Math.Sin(teta2 * Math.PI / 180.0);
+            // --- Versi perbaikan ---
+            // Hilangkan offset -90 derajat, karena modul sudah pakai sistem sudut absolut
+            // sesuai teori FK: Qx = a1*cos(t1) + a2*cos(t1+t2) + a3*cos(t1+t2+t3)
+            double t1 = theta1;
+            double t2 = theta1 + theta2;
+            double t3 = theta1 + theta2 + theta3;
 
-            // tampilkan
-            txt_px.Text = m_px.ToString("F2");
-            txt_py.Text = m_py.ToString("F2");
+            // Hitung posisi end-effector
+            double qx = a1 * Math.Cos(t1 * Math.PI / 180.0)
+                      + a2 * Math.Cos(t2 * Math.PI / 180.0)
+                      + a3 * Math.Cos(t3 * Math.PI / 180.0);
+
+            double qy = a1 * Math.Sin(t1 * Math.PI / 180.0)
+                      + a2 * Math.Sin(t2 * Math.PI / 180.0)
+                      + a3 * Math.Sin(t3 * Math.PI / 180.0);
+
+            // Orientasi end-effector
+            double orientasi = t3;
+
+            // Tampilkan hasil ke TextBox
+            txt_px.Text = qx.ToString("F2");
+            txt_py.Text = qy.ToString("F2");
+            txt_py_Copy.Text = orientasi.ToString("F2"); // orientasi end-effector
         }
 
 
         private void InverseKinematic1()
         {
-            double teta1, teta2;
-            double a1 = double.Parse(txt_a1.Text);
-            double a2 = double.Parse(txt_a2.Text);
-            double px = double.Parse(txt_px.Text);
-            double py = double.Parse(txt_py.Text);
+            double px = double.Parse(txt_px.Text) - a3 * Math.Cos(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0); // end-effector dikurangi a3
+            double py = double.Parse(txt_py.Text) - a3 * Math.Sin(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
+            double teta2 = (px * px + py * py - a1 * a1 - a2 * a2) / (2 * a1 * a2);
 
-            // cos law
-            teta2 = (Math.Pow(px, 2) + Math.Pow(py, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
-            if (teta2 >= 1.0) teta2 = 1.0;
-            else if (teta2 <= -1.0) teta2 = -1.0;
+            teta2 = Math.Clamp(teta2, -1.0, 1.0); // jaga nilai acos valid
             teta2 = Math.Acos(teta2);
 
-            teta1 = (a2 * Math.Sin(teta2)) / (a1 + a2 * Math.Cos(teta2));
-            teta1 = Math.Atan2(py, px) - Math.Atan(teta1);
+            double teta1 = Math.Atan2(py, px) - Math.Atan2(a2 * Math.Sin(teta2), a1 + a2 * Math.Cos(teta2));
+            double teta3 = double.Parse(txt_py_Copy.Text) * Math.PI / 180.0 - teta1 - teta2;
 
-            // simpan ke text box solusi 1
+            // simpan ke textbox (solusi 1)
             txt_theta1_sol1.Text = (teta1 * 180 / Math.PI).ToString("F2");
             txt_theta2_sol1.Text = (teta2 * 180 / Math.PI).ToString("F2");
+            txt_theta2_sol1_Copy.Text = (teta3 * 180 / Math.PI).ToString("F2"); // teta3
         }
+
 
         private void InverseKinematic2()
         {
-            double teta1, teta2;
-            double a1 = double.Parse(txt_a1.Text);
-            double a2 = double.Parse(txt_a2.Text);
-            double px = double.Parse(txt_px.Text);
-            double py = double.Parse(txt_py.Text);
+            double px = double.Parse(txt_px.Text) - a3 * Math.Cos(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
+            double py = double.Parse(txt_py.Text) - a3 * Math.Sin(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
+            double teta2 = (px * px + py * py - a1 * a1 - a2 * a2) / (2 * a1 * a2);
 
-            // cos law
-            teta2 = (Math.Pow(px, 2) + Math.Pow(py, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
-            if (teta2 >= 1.0) teta2 = 1.0;
-            else if (teta2 <= -1.0) teta2 = -1.0;
+            teta2 = Math.Clamp(teta2, -1.0, 1.0);
             teta2 = -Math.Acos(teta2);
 
-            teta1 = (a2 * Math.Sin(teta2)) / (a1 + a2 * Math.Cos(teta2));
-            teta1 = Math.Atan2(py, px) - Math.Atan(teta1);
+            double teta1 = Math.Atan2(py, px) - Math.Atan2(a2 * Math.Sin(teta2), a1 + a2 * Math.Cos(teta2));
+            double teta3 = double.Parse(txt_py_Copy.Text) * Math.PI / 180.0 - teta1 - teta2;
 
-            // simpan ke text box solusi 2
+            // simpan ke textbox (solusi 2)
             txt_theta1_sol2.Text = (teta1 * 180 / Math.PI).ToString("F2");
             txt_theta2_sol2.Text = (teta2 * 180 / Math.PI).ToString("F2");
+            txt_theta2_sol2_Copy.Text = (teta3 * 180 / Math.PI).ToString("F2");
         }
 
 
@@ -301,7 +320,8 @@ namespace WpfRobotikaOtomasi
             txtSudut0.Text = sudut.ToString("0");
             txtInterpolasi0.Text = y0.ToString("0");
             SendCommand("#0", y0);
-            ForwardKinematics();
+
+            ForwardKinematics3DOF(); // update FK 3 DOF
         }
 
         private void SliderPW1_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -320,7 +340,8 @@ namespace WpfRobotikaOtomasi
             txtSudut2.Text = sudut.ToString("0");
             txtInterpolasi2.Text = y2.ToString("0");
             SendCommand("#2", y2);
-            ForwardKinematics();
+
+            ForwardKinematics3DOF(); // update FK 3 DOF
         }
 
         private void SliderPW3_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -330,6 +351,8 @@ namespace WpfRobotikaOtomasi
             txtSudut3.Text = sudut.ToString("0");
             txtInterpolasi3.Text = y3.ToString("0");
             SendCommand("#3", y3);
+
+            ForwardKinematics3DOF(); // update FK 3 DOF
         }
 
         private void SendCommand(string servoId, double y)
@@ -368,13 +391,25 @@ namespace WpfRobotikaOtomasi
         private void BtnRunSol1_Click(object sender, RoutedEventArgs e)
         {
             InverseKinematic1();
+            double t1 = double.Parse(txt_theta1_sol1.Text);
+            double t2 = double.Parse(txt_theta2_sol1.Text);
+            double t3 = double.Parse(txt_theta2_sol1_Copy.Text);
 
-            double theta1 = double.Parse(txt_theta1_sol1.Text); // hasil IK sudut servo 0
-            double theta2 = double.Parse(txt_theta2_sol1.Text); // hasil IK sudut servo 2
+            sliderPW0.Value = 180 - t1; // sesuai slider ValueChanged
+            sliderPW2.Value = -t2;
+            sliderPW3.Value = -t3;
+        }
 
-            // Konversi ke nilai slider
-            sliderPW0.Value = 180 - theta1; // karena di ValueChanged kamu pakai "180 - slider.Value"
-            sliderPW2.Value = -theta2;      // karena di ValueChanged kamu pakai "-slider.Value"
+        private void BtnRunSol2_Click(object sender, RoutedEventArgs e)
+        {
+            InverseKinematic2();
+            double t1 = double.Parse(txt_theta1_sol2.Text);
+            double t2 = double.Parse(txt_theta2_sol2.Text);
+            double t3 = double.Parse(txt_theta2_sol2_Copy.Text);
+
+            sliderPW0.Value = 180 - t1;
+            sliderPW2.Value = -t2;
+            sliderPW3.Value = -t3;
         }
 
         private void BtnCalcSol2_Click(object sender, RoutedEventArgs e)
@@ -382,17 +417,6 @@ namespace WpfRobotikaOtomasi
             InverseKinematic2();
         }
 
-        private void BtnRunSol2_Click(object sender, RoutedEventArgs e)
-        {
-            InverseKinematic2();
-
-            double theta1 = double.Parse(txt_theta1_sol2.Text); // hasil IK sudut servo 0
-            double theta2 = double.Parse(txt_theta2_sol2.Text); // hasil IK sudut servo 2
-
-            // Konversi ke nilai slider
-            sliderPW0.Value = 180 - theta1;
-            sliderPW2.Value = -theta2;
-        }
 
         private void UpdateMinMax0()
         {
