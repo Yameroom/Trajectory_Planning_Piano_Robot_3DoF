@@ -9,9 +9,14 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
+using System.Globalization;
 using System.IO.Ports;
 using System.Windows;
 using System.Windows.Threading;
+using OxyPlot;
+using OxyPlot.Series;
+using OxyPlot.Axes;
+
 
 namespace WpfRobotikaOtomasi
 {
@@ -20,426 +25,365 @@ namespace WpfRobotikaOtomasi
         private SerialPort serialPort;
         private bool isConnected = false;
 
+        private PlotModel JointPlotModel;
+        private LineSeries trajectoryPath;  // menyimpan lintasan end-effector
+
         public MainWindow()
         {
             InitializeComponent();
-            InitializeSerialPort();
-
-            // Set default values for Min and Max for each servo
-            txtMin0.Text = "2400";  // Default Min = 2410 for servo 0
-            txtMax0.Text = "590";   // Default Max = 610 for servo 0
-
-            txtMin1.Text = "2410";  // Default Min = 2450 for servo 1
-            txtMax1.Text = "510";   // Default Max = 510 for servo 1
-
-            txtMin2.Text = "2500";  // Default Min = 2500 for servo 2
-            txtMax2.Text = "560";   // Default Max = 560 for servo 2
-
-            txtMin3.Text = "2500";  // Default Min = 2410 for servo 3
-            txtMax3.Text = "610";   // Default Max = 610 for servo 3
-
-            // Slider configuration for each servo
-            sliderPW0.Minimum = 0;
-            sliderPW0.Maximum = 180;
-            sliderPW0.TickFrequency = 1;
-            sliderPW0.IsSnapToTickEnabled = true;
-            sliderPW0.SmallChange = 1;
-            sliderPW0.LargeChange = 1;
-
-            sliderPW1.Minimum = -90;
-            sliderPW1.Maximum = 90;
-            sliderPW1.TickFrequency = 1;
-            sliderPW1.IsSnapToTickEnabled = true;
-            sliderPW1.SmallChange = 1;
-            sliderPW1.LargeChange = 1;
-
-            sliderPW2.Minimum = -90;
-            sliderPW2.Maximum = 90;
-            sliderPW2.TickFrequency = 1;
-            sliderPW2.IsSnapToTickEnabled = true;
-            sliderPW2.SmallChange = 1;
-            sliderPW2.LargeChange = 1;
-
-            sliderPW3.Minimum = -90;
-            sliderPW3.Maximum = 90;
-            sliderPW3.TickFrequency = 1;
-            sliderPW3.IsSnapToTickEnabled = true;
-            sliderPW3.SmallChange = 1;
-            sliderPW3.LargeChange = 1;
-
-            // Set initial slider positions and textboxes
-            sliderPW0.Value = 90;
-            txtSudut0.Text = "90";
-            txtInterpolasi0.Text = "1510";
-
-            sliderPW1.Value = 0;
-            txtSudut1.Text = "0";
-            txtInterpolasi1.Text = "2450";
-
-            sliderPW2.Value = 0;
-            txtSudut2.Text = "0";
-            txtInterpolasi2.Text = "1470";
-
-            sliderPW3.Value = 0;
-            txtSudut3.Text = "0";
-            txtInterpolasi3.Text = "1500";
-
-            // Event handlers for updating each servo's value
-            sliderPW0.ValueChanged += SliderPW0_ValueChanged;
-            sliderPW1.ValueChanged += SliderPW1_ValueChanged;
-            sliderPW2.ValueChanged += SliderPW2_ValueChanged;
-            sliderPW3.ValueChanged += SliderPW3_ValueChanged;
-
-            // Handle TextBox changes for Min, Max, and Sudut for each servo
-            txtMin0.TextChanged += (sender, e) => UpdateMinMax0();
-            txtMax0.TextChanged += (sender, e) => UpdateMinMax0();
-            txtMin1.TextChanged += (sender, e) => UpdateMinMax1();
-            txtMax1.TextChanged += (sender, e) => UpdateMinMax1();
-            txtMin2.TextChanged += (sender, e) => UpdateMinMax2();
-            txtMax2.TextChanged += (sender, e) => UpdateMinMax2();
-            txtMin3.TextChanged += (sender, e) => UpdateMinMax3();
-            txtMax3.TextChanged += (sender, e) => UpdateMinMax3();
-
-            // Isi COM list
-            cmbPorts.ItemsSource = SerialPort.GetPortNames();
-            if (cmbPorts.Items.Count > 0) cmbPorts.SelectedIndex = 0;
-
-            // Tutup port saat window ditutup (biar COM gak ngunci)
-            this.Closing += (_, __) => { try { if (serialPort?.IsOpen == true) serialPort.Close(); } catch { } };
-        }
-
-        // === Parameter robot ===
-        double a1 = 110; // default panjang joint 1
-        double a2 = 190; // default panjang joint 2
-        double a3 = 70; // default panjang joint 3
-        private double min0 = 2400, max0 = 590;
-        private double min1 = 2450, max1 = 510;
-        private double min2 = 2500, max2 = 560;
-        private double min3 = 2500, max3 = 610;
-
-        private void InitializeSerialPort()
-        {
-            serialPort = new SerialPort
+            // Inisialisasi model chart kosong
+            JointPlotModel = new PlotModel { Title = "Arm Trajectory" };
+            trajectoryPath = new LineSeries
             {
-                BaudRate = 115200,
-                Parity = Parity.None,
-                DataBits = 8,
-                StopBits = StopBits.One,
-                Handshake = Handshake.None,
-                DtrEnable = true,
-                RtsEnable = true,
-                Encoding = Encoding.ASCII
+                Color = OxyColors.OrangeRed,
+                StrokeThickness = 1.5,
+                Title = "End-effector Path"
             };
-            serialPort.DataReceived += (s, e) => { try { _ = serialPort.ReadExisting(); } catch { } };
+            JointPlotModel.Series.Add(trajectoryPath);
+
+            m_chart.Model = JointPlotModel;
+
         }
 
-        private void BtnConnect_Click(object sender, RoutedEventArgs e)
+        private ScatterSeries? endEffectorTrail;
+
+
+        private void ArmDraw(double sdt1, double sdt2, double sdt3)
         {
-            if (!isConnected)
+            // Ambil nilai link dari TextBox
+            double a1 = double.TryParse(m_a1.Text, out double tempA1) ? tempA1 : 0;
+            double a2 = double.TryParse(m_a2.Text, out double tempA2) ? tempA2 : 0;
+            double a3 = double.TryParse(m_a3.Text, out double tempA3) ? tempA3 : 0;
+
+            // Konversi derajat ke radian
+            sdt1 *= Math.PI / 180;
+            sdt2 *= Math.PI / 180;
+            sdt3 *= Math.PI / 180;
+
+            // Hitung koordinat setiap joint (global Cartesian)
+            double kx = a1 * Math.Cos(sdt1);
+            double ky = a1 * Math.Sin(sdt1);
+
+            double px = a2 * Math.Cos(sdt1 + sdt2) + kx;
+            double py = a2 * Math.Sin(sdt1 + sdt2) + ky;
+
+            double qx = a3 * Math.Cos(sdt1 + sdt2 + sdt3) + px;
+            double qy = a3 * Math.Sin(sdt1 + sdt2 + sdt3) + py;
+
+            // ==== UPDATE GRAFIK ====
+
+            // Hapus semua gambar sebelumnya, kecuali lintasan global
+            JointPlotModel.Series.Clear();
+
+            // Tambahkan kembali lintasan global yang sudah ada
+            if (trajectoryPath != null)
+                JointPlotModel.Series.Add(trajectoryPath);
+
+            // Tambahkan titik lintasan baru (end-effector)
+            if (trajectoryPath == null)
             {
-                try
+                trajectoryPath = new LineSeries
                 {
-                    if (cmbPorts.SelectedItem == null)
-                    {
-                        MessageBox.Show("Pilih COM port dulu.");
-                        return;
-                    }
+                    Color = OxyColors.OrangeRed,
+                    StrokeThickness = 1.5,
+                    Title = "End-effector Path"
+                };
+                JointPlotModel.Series.Add(trajectoryPath);
+            }
 
-                    serialPort.PortName = cmbPorts.SelectedItem.ToString();
-                    serialPort.Open();
-                    isConnected = true;
-                    btnConnect.Content = "Disconnect";
+            trajectoryPath.Points.Add(new DataPoint(qx, qy));
 
-                    // === Kirim posisi awal servo saat konek ===
-                    SendCommand("#0", 1500);
-                    SendCommand("#1", 2234);
-                    SendCommand("#2", 1530);
-                    SendCommand("#3", 1555);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Error membuka port: " + ex.Message);
-                }
-            }
-            else
-            {
-                try
-                {
-                    if (serialPort.IsOpen) serialPort.Close();
-                    isConnected = false;
-                    btnConnect.Content = "Open Port";
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Error menutup port: " + ex.Message);
-                }
-            }
-        }
+            // Gambar link pertama
+            var link1 = new LineSeries { Color = OxyColors.Blue, StrokeThickness = 2 };
+            link1.Points.Add(new DataPoint(0, 0));
+            link1.Points.Add(new DataPoint(kx, ky));
 
-        private void btn_originPose_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (serialPort != null && serialPort.IsOpen)
-                {
-                    // Kirim posisi awal servo (origin pose)
-                    SendCommand("#0", 1500);
-                    SendCommand("#1", 2234);
-                    SendCommand("#2", 1530);
-                    SendCommand("#3", 1555);
+            // Gambar link kedua
+            var link2 = new LineSeries { Color = OxyColors.Green, StrokeThickness = 2 };
+            link2.Points.Add(new DataPoint(kx, ky));
+            link2.Points.Add(new DataPoint(px, py));
 
-                    MessageBox.Show("Robot kembali ke origin pose.", "Origin Pose", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                else
-                {
-                    MessageBox.Show("Port belum terbuka. Silakan Connect terlebih dahulu.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error mengirim origin pose: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
+            // Gambar link ketiga
+            var link3 = new LineSeries { Color = OxyColors.Red, StrokeThickness = 2 };
+            link3.Points.Add(new DataPoint(px, py));
+            link3.Points.Add(new DataPoint(qx, qy));
 
-        private void txt_a1_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (double.TryParse(txt_a1.Text, out double val))
-            {
-                a1 = val;
-            }
-            else
-            {
-                MessageBox.Show("Input a1 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                txt_a1.Text = a1.ToString();
-            }
-        }
+            // Tambahkan titik end-effector (bola hitam)
+            var ee = new ScatterSeries { MarkerType = MarkerType.Circle, MarkerFill = OxyColors.Black, MarkerSize = 3 };
+            ee.Points.Add(new ScatterPoint(qx, qy));
 
-        private void txt_a2_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (double.TryParse(txt_a2.Text, out double val))
-            {
-                a2 = val;
-            }
-            else
-            {
-                MessageBox.Show("Input a2 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                txt_a2.Text = a2.ToString();
-            }
-        }
+            // Masukkan semua komponen ke model plot
+            JointPlotModel.Series.Add(link1);
+            JointPlotModel.Series.Add(link2);
+            JointPlotModel.Series.Add(link3);
+            JointPlotModel.Series.Add(ee);
 
-        private void txt_a3_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (double.TryParse(txt_a3.Text, out double val))
+            // === BATAS AREA PLOT GLOBAL ===
+            double maxRange = a1 + a2 + a3;
+            JointPlotModel.Axes.Clear();
+            JointPlotModel.Axes.Add(new LinearAxis
             {
-                a3 = val;
-            }
-            else
+                Position = AxisPosition.Bottom,
+                Minimum = -maxRange,
+                Maximum = maxRange,
+                Title = "X (mm)"
+            });
+            JointPlotModel.Axes.Add(new LinearAxis
             {
-                MessageBox.Show("Input a3 harus berupa angka.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                txt_a3.Text = a3.ToString();
-            }
+                Position = AxisPosition.Left,
+                Minimum = -maxRange,
+                Maximum = maxRange,
+                Title = "Y (mm)"
+            });
+
+            // Refresh plot
+            JointPlotModel.InvalidatePlot(true);
         }
 
 
-        private void ForwardKinematics3DOF()
+
+        private void InverseKinematic1(double iqx, double iqy, double iorientasi)
         {
-            // Ambil nilai sudut dari slider
-            double theta1 = 180 - sliderPW0.Value; // servo 0 dibalik agar sesuai orientasi fisik
-            double theta2 = -sliderPW2.Value;      // servo 2 dibalik
-            double theta3 = -sliderPW3.Value;      // servo 3 dibalik
+            // Ambil panjang link dari textbox
+            double a1 = double.TryParse(m_a1.Text, out double tempA1) ? tempA1 : 0;
+            double a2 = double.TryParse(m_a2.Text, out double tempA2) ? tempA2 : 0;
+            double a3 = double.TryParse(m_a3.Text, out double tempA3) ? tempA3 : 0;
 
-            // --- Versi perbaikan ---
-            // Hilangkan offset -90 derajat, karena modul sudah pakai sistem sudut absolut
-            // sesuai teori FK: Qx = a1*cos(t1) + a2*cos(t1+t2) + a3*cos(t1+t2+t3)
-            double t1 = theta1;
-            double t2 = theta1 + theta2;
-            double t3 = theta1 + theta2 + theta3;
+            // Variabel sementara
+            double teta1, teta2, teta3;
+            double ipx, ipy;
 
-            // Hitung posisi end-effector
-            double qx = a1 * Math.Cos(t1 * Math.PI / 180.0)
-                      + a2 * Math.Cos(t2 * Math.PI / 180.0)
-                      + a3 * Math.Cos(t3 * Math.PI / 180.0);
+            // Hitung posisi pergelangan tangan (joint ke-2)
+            ipx = iqx - a3 * Math.Cos(iorientasi * Math.PI / 180);
+            ipy = iqy - a3 * Math.Sin(iorientasi * Math.PI / 180);
 
-            double qy = a1 * Math.Sin(t1 * Math.PI / 180.0)
-                      + a2 * Math.Sin(t2 * Math.PI / 180.0)
-                      + a3 * Math.Sin(t3 * Math.PI / 180.0);
+            // Hitung teta2 menggunakan hukum cosinus
+            teta2 = (Math.Pow(ipx, 2) + Math.Pow(ipy, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
 
-            // Orientasi end-effector
-            double orientasi = t3;
+            // Batasi nilai agar tidak keluar dari domain acos
+            if (teta2 >= 1.0) teta2 = 1.0;
+            else if (teta2 <= -1.0) teta2 = -1.0;
 
-            // Tampilkan hasil ke TextBox
-            txt_px.Text = qx.ToString("F2");
-            txt_py.Text = qy.ToString("F2");
-            txt_py_Copy.Text = orientasi.ToString("F2"); // orientasi end-effector
-        }
-
-
-        private void InverseKinematic1()
-        {
-            double px = double.Parse(txt_px.Text) - a3 * Math.Cos(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0); // end-effector dikurangi a3
-            double py = double.Parse(txt_py.Text) - a3 * Math.Sin(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
-            double teta2 = (px * px + py * py - a1 * a1 - a2 * a2) / (2 * a1 * a2);
-
-            teta2 = Math.Clamp(teta2, -1.0, 1.0); // jaga nilai acos valid
+            // Dapatkan teta2 dalam radian
             teta2 = Math.Acos(teta2);
 
-            double teta1 = Math.Atan2(py, px) - Math.Atan2(a2 * Math.Sin(teta2), a1 + a2 * Math.Cos(teta2));
-            double teta3 = double.Parse(txt_py_Copy.Text) * Math.PI / 180.0 - teta1 - teta2;
+            // Hitung teta1
+            double k1 = a2 * Math.Sin(teta2);
+            double k2 = a1 + a2 * Math.Cos(teta2);
+            teta1 = Math.Atan2(ipy, ipx) - Math.Atan2(k1, k2);
 
-            // simpan ke textbox (solusi 1)
-            txt_theta1_sol1.Text = (teta1 * 180 / Math.PI).ToString("F2");
-            txt_theta2_sol1.Text = (teta2 * 180 / Math.PI).ToString("F2");
-            txt_theta2_sol1_Copy.Text = (teta3 * 180 / Math.PI).ToString("F2"); // teta3
+            // Konversi ke derajat
+            double teta1_deg = teta1 * 180 / Math.PI;
+            double teta2_deg = teta2 * 180 / Math.PI;
+            double teta3_deg = iorientasi - teta2_deg - teta1_deg;
+
+            // Batasi nilai agar tidak keluar 0–180 derajat
+            teta1_deg = Math.Clamp(teta1_deg, 0, 180);
+            teta2_deg = Math.Clamp(teta2_deg, 0, 180);
+            teta3_deg = Math.Clamp(teta3_deg, 0, 180);
+
+            // Gambar posisi hasil inverse kinematic
+            ArmDraw(teta1_deg, teta2_deg, teta3_deg);
+
+            // (Opsional) tampilkan hasil di textbox teta
+            m_teta1_0.Text = teta1_deg.ToString("F2");
+            m_teta2_0.Text = teta2_deg.ToString("F2");
+            m_teta3_0.Text = teta3_deg.ToString("F2");
         }
 
+        // Variabel global untuk trajectory
+        private double[] teta1, teta2, teta3;
+        private int n = 0;               // index titik saat ini
+        private int m_n_val = 0;         // jumlah titik
+        private double totalTime = 0;    // total waktu
+        private DispatcherTimer timer;   // pengganti SetTimer()
+        private bool modePath = true;    // true = Time/Path, false = Time/Track
 
-        private void InverseKinematic2()
+        private void BtnCalculateJoint_Click(object sender, RoutedEventArgs e)
         {
-            double px = double.Parse(txt_px.Text) - a3 * Math.Cos(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
-            double py = double.Parse(txt_py.Text) - a3 * Math.Sin(double.Parse(txt_py_Copy.Text) * Math.PI / 180.0);
-            double teta2 = (px * px + py * py - a1 * a1 - a2 * a2) / (2 * a1 * a2);
+            m_join_list.Items.Clear();
 
-            teta2 = Math.Clamp(teta2, -1.0, 1.0);
-            teta2 = -Math.Acos(teta2);
+            // Ambil input dari textbox
+            double t1_0 = double.TryParse(m_teta1_0.Text, out double tt1_0) ? tt1_0 : 0;
+            double t2_0 = double.TryParse(m_teta2_0.Text, out double tt2_0) ? tt2_0 : 0;
+            double t3_0 = double.TryParse(m_teta3_0.Text, out double tt3_0) ? tt3_0 : 0;
 
-            double teta1 = Math.Atan2(py, px) - Math.Atan2(a2 * Math.Sin(teta2), a1 + a2 * Math.Cos(teta2));
-            double teta3 = double.Parse(txt_py_Copy.Text) * Math.PI / 180.0 - teta1 - teta2;
+            double t1_1 = double.TryParse(m_teta1_1.Text, out double tt1_1) ? tt1_1 : 0;
+            double t2_1 = double.TryParse(m_teta2_1.Text, out double tt2_1) ? tt2_1 : 0;
+            double t3_1 = double.TryParse(m_teta3_1.Text, out double tt3_1) ? tt3_1 : 0;
 
-            // simpan ke textbox (solusi 2)
-            txt_theta1_sol2.Text = (teta1 * 180 / Math.PI).ToString("F2");
-            txt_theta2_sol2.Text = (teta2 * 180 / Math.PI).ToString("F2");
-            txt_theta2_sol2_Copy.Text = (teta3 * 180 / Math.PI).ToString("F2");
-        }
+            m_n_val = int.TryParse(m_n.Text, out int n_val) ? n_val : 0;
 
+            // Alokasikan array trajectory
+            teta1 = new double[m_n_val + 1];
+            teta2 = new double[m_n_val + 1];
+            teta3 = new double[m_n_val + 1];
 
-        // === REALTIME SEND ===
-        private void SliderPW0_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            double sudut = 180 - sliderPW0.Value;
-            double y0 = min0 + (max0 - min0) * (sudut / 180.0);
-            txtSudut0.Text = sudut.ToString("0");
-            txtInterpolasi0.Text = y0.ToString("0");
-            SendCommand("#0", y0);
-
-            ForwardKinematics3DOF(); // update FK 3 DOF
-        }
-
-        private void SliderPW1_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            double sudut = sliderPW1.Value;
-            double y1 = min1 + (max1 - min1) * (sudut - (-90)) / 180; // Servo 1
-            txtSudut1.Text = sudut.ToString("0");
-            txtInterpolasi1.Text = y1.ToString("0");
-            SendCommand("#1", y1);
-        }
-
-        private void SliderPW2_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            double sudut = -sliderPW2.Value;
-            double y2 = min2 + (max2 - min2) * ((sudut - (-90)) / 180.0);
-            txtSudut2.Text = sudut.ToString("0");
-            txtInterpolasi2.Text = y2.ToString("0");
-            SendCommand("#2", y2);
-
-            ForwardKinematics3DOF(); // update FK 3 DOF
-        }
-
-        private void SliderPW3_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            double sudut = -sliderPW3.Value;
-            double y3 = min3 + (max3 - min3) * ((sudut - (-90)) / 180.0);
-            txtSudut3.Text = sudut.ToString("0");
-            txtInterpolasi3.Text = y3.ToString("0");
-            SendCommand("#3", y3);
-
-            ForwardKinematics3DOF(); // update FK 3 DOF
-        }
-
-        private void SendCommand(string servoId, double y)
-        {
-            if (isConnected && serialPort != null && serialPort.IsOpen)
+            // Hitung interpolasi linear tiap titik
+            for (int i = 0; i <= m_n_val; i++)
             {
-                string command = $"{servoId} P{(int)y} T1000 ";
-                byte[] data = Encoding.ASCII.GetBytes(command + "\r\n\0");
-                try
-                {
-                    serialPort.Write(data, 0, data.Length);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Gagal kirim: " + ex.Message);
-                }
+                teta1[i] = t1_1 - ((t1_1 - t1_0) / m_n_val) * (m_n_val - i);
+                teta2[i] = t2_1 - ((t2_1 - t2_0) / m_n_val) * (m_n_val - i);
+                teta3[i] = t3_1 - ((t3_1 - t3_0) / m_n_val) * (m_n_val - i);
+
+
+                // Tambahkan ke ListView (sebagai teks)
+                string row = $"{i,3} {teta1[i],6:F1} {teta2[i],6:F1} {teta3[i],6:F1}";
+                m_join_list.Items.Add(row);
+            }
+
+            MessageBox.Show("Joint trajectory calculated successfully.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void BtnRunJoint_Click(object sender, RoutedEventArgs e)
+        {
+            if (teta1 == null || teta1.Length == 0)
+            {
+                MessageBox.Show("Please calculate joint trajectory first!");
+                return;
+            }
+
+            totalTime = double.TryParse(m_t.Text, out double t_val) ? t_val : 1000;
+            modePath = path.IsChecked == true; // path = Time/Path, track = Time/Track
+            n = 0;
+
+            // Buat timer
+            timer = new DispatcherTimer();
+            timer.Tick += Timer_Tick;
+
+            if (modePath)
+                timer.Interval = TimeSpan.FromMilliseconds(totalTime);
+            else
+                timer.Interval = TimeSpan.FromMilliseconds(totalTime / m_n_val);
+
+            timer.Start();
+        }
+
+        private void Timer_Tick(object? sender, EventArgs e)
+        {
+            if (n <= m_n_val)
+            {
+                ArmDraw(teta1[n], teta2[n], teta3[n]);  // gambar posisi ke-n
+                n++;
+            }
+            else
+            {
+                timer.Stop();
+                //MessageBox.Show("Trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
-        private void BtnBuka_Capit(object sender, RoutedEventArgs e)
+        private double[] qx, qy, orientasi;
+        private bool spaceMode = false;  // true = workspace, false = jointspace
+
+        private void BtnCalculateWork_Click(object sender, RoutedEventArgs e)
         {
-            // Format: "#channel Pposisi T1000"
-            SendCommand("#4", 1210);
+            m_work_list.Items.Clear();
+
+            // Ambil input dari TextBox
+            double qx0 = double.TryParse(m_qx_0.Text, out double tqx0) ? tqx0 : 0;
+            double qy0 = double.TryParse(m_qy_0.Text, out double tqy0) ? tqy0 : 0;
+            double o0 = double.TryParse(m_orientasi_0.Text, out double to0) ? to0 : 0;
+
+            double qx1 = double.TryParse(m_qx_1.Text, out double tqx1) ? tqx1 : 0;
+            double qy1 = double.TryParse(m_qy_1.Text, out double tqy1) ? tqy1 : 0;
+            double o1 = double.TryParse(m_orientasi_1.Text, out double to1) ? to1 : 0;
+
+            m_n_val = int.TryParse(m_n.Text, out int n_val) ? n_val : 0;
+
+            // Alokasikan array trajectory
+            qx = new double[m_n_val + 1];
+            qy = new double[m_n_val + 1];
+            orientasi = new double[m_n_val + 1];
+
+            // Hitung interpolasi linear di ruang kerja
+            for (int i = 0; i <= m_n_val; i++)
+            {
+                qx[i] = qx1 - ((qx1 - qx0) / m_n_val) * (m_n_val - i);
+                qy[i] = qy1 - ((qy1 - qy0) / m_n_val) * (m_n_val - i);
+                orientasi[i] = o1 - ((o1 - o0) / m_n_val) * (m_n_val - i);
+
+
+                string row = $"{i,3} {qx[i],6:F1} {qy[i],6:F1} {orientasi[i],6:F1}";
+                m_work_list.Items.Add(row);
+            }
+
+            MessageBox.Show("Work space trajectory calculated successfully.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
-        private void BtnTutup_Capit(object sender, RoutedEventArgs e)
+        private void BtnRunWork_Click(object sender, RoutedEventArgs e)
         {
-            SendCommand("#4", 2500);
+            if (qx == null || qx.Length == 0)
+            {
+                MessageBox.Show("Please calculate work trajectory first!");
+                return;
+            }
+
+            totalTime = double.TryParse(m_t.Text, out double t_val) ? t_val : 1000;
+            modePath = path.IsChecked == true; // true = Time/Path
+            n = 0;
+            spaceMode = true;
+
+            timer = new DispatcherTimer();
+            timer.Tick += Timer_Tick_Work;
+
+            if (modePath)
+                timer.Interval = TimeSpan.FromMilliseconds(totalTime);
+            else
+                timer.Interval = TimeSpan.FromMilliseconds(totalTime / m_n_val);
+
+            timer.Start();
         }
 
-        private void BtnCalcSol1_Click(object sender, RoutedEventArgs e)
+        private void Timer_Tick_Work(object? sender, EventArgs e)
         {
-            InverseKinematic1();
+            if (n <= m_n_val)
+            {
+                // Hitung inverse kinematic untuk tiap titik lintasan
+                InverseKinematic1(qx[n], qy[n], orientasi[n]);
+                n++;
+            }
+            else
+            {
+                timer.Stop();
+                //MessageBox.Show("Work space trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
         }
 
-        private void BtnRunSol1_Click(object sender, RoutedEventArgs e)
+        private int jenis = 0; // 0 = Time/Path, 1 = Time/Track
+
+        private void BtnClearPath_Click(object sender, RoutedEventArgs e)
         {
-            InverseKinematic1();
-            double t1 = double.Parse(txt_theta1_sol1.Text);
-            double t2 = double.Parse(txt_theta2_sol1.Text);
-            double t3 = double.Parse(txt_theta2_sol1_Copy.Text);
-
-            sliderPW0.Value = 180 - t1; // sesuai slider ValueChanged
-            sliderPW2.Value = -t2;
-            sliderPW3.Value = -t3;
-        }
-
-        private void BtnRunSol2_Click(object sender, RoutedEventArgs e)
-        {
-            InverseKinematic2();
-            double t1 = double.Parse(txt_theta1_sol2.Text);
-            double t2 = double.Parse(txt_theta2_sol2.Text);
-            double t3 = double.Parse(txt_theta2_sol2_Copy.Text);
-
-            sliderPW0.Value = 180 - t1;
-            sliderPW2.Value = -t2;
-            sliderPW3.Value = -t3;
-        }
-
-        private void BtnCalcSol2_Click(object sender, RoutedEventArgs e)
-        {
-            InverseKinematic2();
+            trajectoryPath.Points.Clear();
+            JointPlotModel.InvalidatePlot(true);
         }
 
 
-        private void UpdateMinMax0()
+
+
+        private void Path_Checked(object sender, RoutedEventArgs e)
         {
-            double.TryParse(txtMin0.Text, out min0);
-            double.TryParse(txtMax0.Text, out max0);
+            jenis = 0;
+            modePath = true;
         }
 
-        private void UpdateMinMax1()
+        private void Track_Checked(object sender, RoutedEventArgs e)
         {
-            double.TryParse(txtMin1.Text, out min1);
-            double.TryParse(txtMax1.Text, out max1);
+            jenis = 1;
+            modePath = false;
         }
+        
 
-        private void UpdateMinMax2()
-        {
-            double.TryParse(txtMin2.Text, out min2);
-            double.TryParse(txtMax2.Text, out max2);
-        }
 
-        private void UpdateMinMax3()
-        {
-            double.TryParse(txtMin3.Text, out min3);
-            double.TryParse(txtMax3.Text, out max3);
-        }
+
+
+
+
+
+
+
+
+
+
     }
 }
