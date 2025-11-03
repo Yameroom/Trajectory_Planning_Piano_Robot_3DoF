@@ -43,7 +43,114 @@ namespace WpfRobotikaOtomasi
 
             m_chart.Model = JointPlotModel;
 
+            InitializeComponent();
+            InitializeSerialPort();
+
+            // Deteksi semua COM port yang tersedia
+            cmbPort.ItemsSource = SerialPort.GetPortNames();
+
+            // Pilih default jika ada
+            if (cmbPort.Items.Count > 0)
+                cmbPort.SelectedIndex = 0;
+
         }
+
+        private void InitializeSerialPort()
+        {
+            serialPort = new SerialPort
+            {
+                BaudRate = 115200,
+                Parity = Parity.None,
+                DataBits = 8,
+                StopBits = StopBits.One,
+                Handshake = Handshake.None,
+                DtrEnable = true,
+                RtsEnable = true,
+                Encoding = Encoding.ASCII
+            };
+
+            // Tambahkan handler untuk data yang diterima (biar tidak error saat ada input dari board)
+            serialPort.DataReceived += (s, e) =>
+            {
+                try { _ = serialPort.ReadExisting(); }
+                catch { }
+            };
+        }
+
+
+        private void BtnConnect_Click(object sender, RoutedEventArgs e)
+        {
+            if (!isConnected)
+            {
+                try
+                {
+                    if (cmbPort.SelectedItem == null)
+                    {
+                        MessageBox.Show("Pilih COM port dulu.");
+                        return;
+                    }
+
+                    serialPort.PortName = cmbPort.SelectedItem.ToString();
+                    serialPort.Open();
+                    isConnected = true;
+                    BtnConnect.Content = "Disconnect";
+
+                    // Set robot ke posisi awal servo default
+                    SendCommand("#0", 1500);
+                    SendCommand("#1", 2234);
+                    SendCommand("#2", 1530);
+                    SendCommand("#3", 1555);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error membuka port: " + ex.Message);
+                }
+            }
+            else
+            {
+                try
+                {
+                    if (serialPort.IsOpen) serialPort.Close();
+                    isConnected = false;
+                    BtnConnect.Content = "Open Port";
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error menutup port: " + ex.Message);
+                }
+            }
+        }
+
+        private void BtnOrigin_Click(object sender, RoutedEventArgs e)
+        {
+            if (serialPort != null && serialPort.IsOpen)
+            {
+                SendCommand("#0", 1500);
+                SendCommand("#1", 2234);
+                SendCommand("#2", 1530);
+                SendCommand("#3", 1555);
+
+                MessageBox.Show("Robot kembali ke origin pose.", "Origin Pose");
+            }
+            else
+            {
+                MessageBox.Show("Port belum terbuka. Silakan Connect terlebih dahulu.");
+            }
+        }
+
+
+        private void SendCommand(string channel, int pulse)
+        {
+            if (serialPort != null && serialPort.IsOpen)
+            {
+                string command = $"{channel}P{pulse}\r\n";
+                serialPort.Write(command);
+            }
+        }
+
+
+
+
 
         private ScatterSeries? endEffectorTrail;
 
@@ -142,6 +249,8 @@ namespace WpfRobotikaOtomasi
 
 
 
+
+
         private void InverseKinematic1(double iqx, double iqy, double iorientasi)
         {
             // Ambil panjang link dari textbox
@@ -185,11 +294,24 @@ namespace WpfRobotikaOtomasi
             // Gambar posisi hasil inverse kinematic
             ArmDraw(teta1_deg, teta2_deg, teta3_deg);
 
+            
+
+
             // (Opsional) tampilkan hasil di textbox teta
             m_teta1_0.Text = teta1_deg.ToString("F2");
             m_teta2_0.Text = teta2_deg.ToString("F2");
             m_teta3_0.Text = teta3_deg.ToString("F2");
         }
+
+        private int AngleToPulse(double angle)
+        {
+            // Sesuaikan mapping PWM kamu (biasanya 500–2500 µs untuk 0–180°)
+            double minPulse = 500;
+            double maxPulse = 2500;
+            double pulse = minPulse + (angle / 180.0) * (maxPulse - minPulse);
+            return (int)pulse;
+        }
+
 
         // Variabel global untuk trajectory
         private double[] teta1, teta2, teta3;
@@ -263,15 +385,30 @@ namespace WpfRobotikaOtomasi
         {
             if (n <= m_n_val)
             {
-                ArmDraw(teta1[n], teta2[n], teta3[n]);  // gambar posisi ke-n
+                // Gambar posisi ke-n di chart
+                ArmDraw(teta1[n], teta2[n], teta3[n]);
+
+                // === Kirim ke robot jika port terbuka ===
+                if (serialPort != null && serialPort.IsOpen)
+                {
+                    int servo1 = AngleToPulse(teta1[n]);
+                    int servo2 = AngleToPulse(teta2[n]);
+                    int servo3 = AngleToPulse(teta3[n]);
+
+                    SendCommand("#0", servo1);
+                    SendCommand("#1", servo2);
+                    SendCommand("#2", servo3);
+                }
+
                 n++;
             }
             else
             {
                 timer.Stop();
-                //MessageBox.Show("Trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Joint space trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
+
 
         private double[] qx, qy, orientasi;
         private bool spaceMode = false;  // true = workspace, false = jointspace
@@ -339,16 +476,53 @@ namespace WpfRobotikaOtomasi
         {
             if (n <= m_n_val)
             {
-                // Hitung inverse kinematic untuk tiap titik lintasan
-                InverseKinematic1(qx[n], qy[n], orientasi[n]);
+                // Hitung IK untuk titik ke-n
+                double iqx = qx[n];
+                double iqy = qy[n];
+                double iorientasi = orientasi[n];
+
+                // Dapatkan sudut hasil inverse
+                double a1 = double.TryParse(m_a1.Text, out double ta1) ? ta1 : 0;
+                double a2 = double.TryParse(m_a2.Text, out double ta2) ? ta2 : 0;
+                double a3 = double.TryParse(m_a3.Text, out double ta3) ? ta3 : 0;
+
+                double ipx = iqx - a3 * Math.Cos(iorientasi * Math.PI / 180);
+                double ipy = iqy - a3 * Math.Sin(iorientasi * Math.PI / 180);
+                double teta2 = (Math.Pow(ipx, 2) + Math.Pow(ipy, 2) - Math.Pow(a1, 2) - Math.Pow(a2, 2)) / (2 * a1 * a2);
+                teta2 = Math.Clamp(teta2, -1.0, 1.0);
+                teta2 = Math.Acos(teta2);
+                double k1 = a2 * Math.Sin(teta2);
+                double k2 = a1 + a2 * Math.Cos(teta2);
+                double teta1 = Math.Atan2(ipy, ipx) - Math.Atan2(k1, k2);
+                double teta1_deg = teta1 * 180 / Math.PI;
+                double teta2_deg = teta2 * 180 / Math.PI;
+                double teta3_deg = iorientasi - teta1_deg - teta2_deg;
+
+                // Gambar di chart
+                ArmDraw(teta1_deg, teta2_deg, teta3_deg);
+
+                // === Kirim servo command ke robot ===
+                if (serialPort != null && serialPort.IsOpen)
+                {
+                    int servo1 = AngleToPulse(teta1_deg);
+                    int servo2 = AngleToPulse(teta2_deg);
+                    int servo3 = AngleToPulse(teta3_deg);
+
+                    SendCommand("#0", servo1);
+                    SendCommand("#1", servo2);
+                    SendCommand("#2", servo3);
+                }
+
                 n++;
             }
             else
             {
                 timer.Stop();
-                //MessageBox.Show("Work space trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Work space trajectory complete!", "Done", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
+
+
 
         private int jenis = 0; // 0 = Time/Path, 1 = Time/Track
 
