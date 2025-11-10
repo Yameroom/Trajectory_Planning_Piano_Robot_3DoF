@@ -96,6 +96,36 @@ namespace WpfRobotikaOtomasi
 
             timer = new DispatcherTimer();
             timer.Tick += Timer_Tick;
+
+            InitializeServo4();
+        }
+
+        private double min4 = 1210;   // posisi tutup
+        private double max4 = 2500;   // posisi buka penuh
+
+        private void InitializeServo4()
+        {
+            // Set default nilai textbox (kalau kamu punya di UI)
+            txtMin4.Text = min4.ToString();
+            txtMax4.Text = max4.ToString();
+
+            // Konfigurasi slider servo 4
+            sliderPW4.Minimum = 0;      // 0% tutup
+            sliderPW4.Maximum = 100;    // 100% buka penuh
+            sliderPW4.TickFrequency = 1;
+            sliderPW4.IsSnapToTickEnabled = true;
+            sliderPW4.SmallChange = 1;
+            sliderPW4.LargeChange = 1;
+            sliderPW4.Value = 0; // mulai dari posisi tutup
+
+            // Tampilkan nilai awal
+            txtSudut4.Text = "0";
+            txtInterpolasi4.Text = min4.ToString("0");
+
+            // Event handler
+            sliderPW4.ValueChanged += SliderPW4_ValueChanged;
+            txtMin4.TextChanged += (s, e) => UpdateMinMax4();
+            txtMax4.TextChanged += (s, e) => UpdateMinMax4();
         }
 
         //Serial Port
@@ -163,13 +193,22 @@ namespace WpfRobotikaOtomasi
             }
         }
 
-        private void SendCommand(string servoId, int pulse, int time = 1000)
+        private void SendCommand(string servoId, double pulse, int time = 1000)
         {
-            if (serialPort != null && serialPort.IsOpen)
+            if (isConnected && serialPort != null && serialPort.IsOpen)
             {
-                string command = $"{servoId} P{pulse} T{time}\r\n";
-                serialPort.Write(command);
-                Console.WriteLine($"Sent: {command.Trim()}");
+                string command = $"{servoId} P{(int)pulse} T{time}";
+                byte[] data = Encoding.ASCII.GetBytes(command + "\r\n\0");
+
+                try
+                {
+                    serialPort.Write(data, 0, data.Length);
+                    Console.WriteLine($"Sent: {command}");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Gagal kirim data: " + ex.Message);
+                }
             }
         }
 
@@ -486,9 +525,7 @@ namespace WpfRobotikaOtomasi
         private void BtnCalculateJoint_Click(object sender, RoutedEventArgs e)
         {
             jointTrajectoryList.Clear();
-            m_join_list.Items.Clear();
-            m_work_list.Items.Clear();
-
+            m_join_list.ItemsSource = null;
 
 
             double t1_0 = double.TryParse(m_teta1_0?.Text, out double tt1_0) ? tt1_0 : 0;
@@ -601,7 +638,8 @@ namespace WpfRobotikaOtomasi
         private void BtnCalculateWork_Click(object sender, RoutedEventArgs e)
         {
             workTrajectoryList.Clear();
-            
+            m_work_list.ItemsSource = null;
+
 
             double qx0 = double.TryParse(m_qx_0?.Text, out double tqx0) ? tqx0 : 0;
             double qy0 = double.TryParse(m_qy_0?.Text, out double tqy0) ? tqy0 : 0;
@@ -810,6 +848,23 @@ namespace WpfRobotikaOtomasi
             {
                 MessageBox.Show("Please select a point in the work list first.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
             }
+        }
+
+        private void SliderPW4_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            double persen = sliderPW4.Value; // 0–100
+            double y4 = min4 + (max4 - min4) * (persen / 100.0);
+
+            txtSudut4.Text = persen.ToString("0");
+            txtInterpolasi4.Text = y4.ToString("0");
+
+            SendCommand("#4", y4); // Kirim perintah ke servo 4
+        }
+
+        private void UpdateMinMax4()
+        {
+            double.TryParse(txtMin4.Text, out min4);
+            double.TryParse(txtMax4.Text, out max4);
         }
     }
 }
