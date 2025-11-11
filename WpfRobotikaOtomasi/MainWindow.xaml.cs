@@ -424,7 +424,7 @@ namespace WpfRobotikaOtomasi
             switch (servoID)
             {
                 case 0: // Servo 0: 0–180°
-                    pulse = Map(angle, 0, 180, 590, 2400);
+                    pulse = Map(angle, 0, 180, 2400, 590);
                     break;
 
                 case 1: // Servo 1: -90–90°, tengah = 2234
@@ -486,6 +486,10 @@ namespace WpfRobotikaOtomasi
         private void BtnCalculateJoint_Click(object sender, RoutedEventArgs e)
         {
             jointTrajectoryList.Clear();
+            m_join_list.Items.Clear();
+            m_work_list.Items.Clear();
+
+
 
             double t1_0 = double.TryParse(m_teta1_0?.Text, out double tt1_0) ? tt1_0 : 0;
             double t2_0 = double.TryParse(m_teta2_0?.Text, out double tt2_0) ? tt2_0 : 0;
@@ -597,6 +601,8 @@ namespace WpfRobotikaOtomasi
         private void BtnCalculateWork_Click(object sender, RoutedEventArgs e)
         {
             workTrajectoryList.Clear();
+            
+
             double qx0 = double.TryParse(m_qx_0?.Text, out double tqx0) ? tqx0 : 0;
             double qy0 = double.TryParse(m_qy_0?.Text, out double tqy0) ? tqy0 : 0;
             double o0 = double.TryParse(m_orientasi_0?.Text, out double to0) ? to0 : 0;
@@ -734,6 +740,7 @@ namespace WpfRobotikaOtomasi
                 SendCommand("#1", 2234);
                 SendCommand("#2", 1530);
                 SendCommand("#3", 1555);
+                SendCommand("#4", 2500);
             }
 
             MessageBox.Show("Robot kembali ke origin pose.", "Origin Pose", MessageBoxButton.OK, MessageBoxImage.Information);
